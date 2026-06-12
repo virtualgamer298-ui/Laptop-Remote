@@ -1,0 +1,5 @@
+console.log("hello from node.js")
+console.log("text1")
+console.log("text2")
+console.log("text3")
+console.log("text4")
