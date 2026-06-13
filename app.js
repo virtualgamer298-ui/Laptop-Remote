@@ -16,7 +16,7 @@ app.listen(3000, () => {
 app.get("/lock", (req, res) => {
     console.log("Lock request received");
 
-    exec("notepad.exe");
+    exec("rundll32.exe user32.dll,LockWorkStation");
 
-    res.send("Notepad launched");
+   res.send("Laptop locked");
 });
