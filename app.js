@@ -1,3 +1,4 @@
+const SECRET_KEY = "broLock2026";
 const { exec } = require("child_process")
 const express = require("express");
 
@@ -14,6 +15,12 @@ app.listen(3000, () => {
 });
 
 app.get("/lock", (req, res) => {
+    const key = req.query.key;
+
+    if (key !== SECRET_KEY) {
+    return res.status(403).send("Access denied");
+}
+
     console.log("Lock request received");
 
     exec("rundll32.exe user32.dll,LockWorkStation");
