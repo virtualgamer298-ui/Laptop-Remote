@@ -1,8 +1,8 @@
 const SECRET_KEY = "broLock2026";
 const { exec } = require("child_process")
 const express = require("express");
-
 const app = express();
+app.use(express.json());
 
 app.use(express.static("public"));
 
@@ -14,8 +14,8 @@ app.listen(3000, () => {
     console.log("Server started on port 3000");
 });
 
-app.get("/lock", (req, res) => {
-    const key = req.query.key;
+app.post("/lock", (req, res) => {
+    const key = req.body.key;
 
     if (key !== SECRET_KEY) {
     return res.status(403).send("Access denied");
