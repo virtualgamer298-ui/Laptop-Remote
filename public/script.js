@@ -1,19 +1,42 @@
-const lockButton = document.getElementById("lockBtn");
+const status = document.getElementById("status");
 
-lockButton.addEventListener("click", async () => {
-    console.log("Sending request...");
+const lockBtn = document.getElementById("lockBtn");
 
-    const response = await fetch("/lock", {
-    method: "POST",
-    headers: {
-        "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-        key: "broLock2026"
+const socket = new WebSocket(
+    "ws://192.168.100.6:8080"
+);
+
+socket.onopen = () => {
+    socket.send(
+
+    JSON.stringify({
+
+        type: "REGISTER",
+
+        role: "PHONE"
+
     })
-});
 
-    const message = await response.text();
+);
+    status.innerText =
+      "🟢 Connected"; {
+        console.log("connected to relay")
+      }
+};
+socket.onclose = () => {
 
-    console.log(message);
-});
+    status.innerText =
+    "🔴 Disconnected"; {
+        console.log("disconnected from relay")
+    }
+
+};
+
+socket.onerror = () => {
+
+    status.innerText =
+    "❌ Connection Error"; {
+        console.log("error occured")
+    }
+
+};

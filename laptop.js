@@ -1,5 +1,6 @@
 const WebSocket = require("ws");
-const { exec } = require("child_process")
+const { exec } = require("child_process");
+const { json } = require("stream/consumers");
 const socket = new WebSocket("ws://localhost:8080");
 
 socket.on("open", () => {
@@ -28,8 +29,12 @@ socket.on("message", (message) => {
 
         exec(
             "rundll32.exe user32.dll,LockWorkStation"
-        );
-
+        );{
+            socket.send(
+                JSON.stringify({
+                    type: "WINDOWS_LOCK_SUCCESS"
+                })
+            )
+        }
     }
-
 });

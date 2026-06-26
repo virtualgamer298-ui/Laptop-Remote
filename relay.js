@@ -52,6 +52,11 @@ server.on("connection", (socket) => {
                 console.log("LOCK forwarded");
             }
         }
+        else if (
+            data.type === "WINDOWS_LOCKED_SUCCESS"
+        ){
+            console.log("WINDOWS LOCKED SUCCESS")
+        }
 
     });
 
