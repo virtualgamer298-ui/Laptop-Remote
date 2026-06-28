@@ -21,8 +21,8 @@ server.on("connection", (socket) => {
         console.log("Received:", data);
 
         if (
-             data.type === "REGISTER" &&
-             data.role === "LAPTOP"
+            data.type === "REGISTER" &&
+            data.role === "LAPTOP"
         ) {
 
             laptopSocket = socket;
@@ -41,8 +41,9 @@ server.on("connection", (socket) => {
         }
 
         else if (
-            data.type === "LOCK" 
-        ) { if (laptopSocket) {
+            data.type === "LOCK"
+        ) {
+            if (laptopSocket) {
                 laptopSocket.send(
                     JSON.stringify({
                         type: "LOCK"
@@ -53,8 +54,15 @@ server.on("connection", (socket) => {
             }
         }
         else if (
-            data.type === "WINDOWS_LOCKED_SUCCESS"
-        ){
+            data.type === "LOCK_SUCCESS"
+        ) {
+            if (phoneSocket) {
+                phoneSocket.send(
+                    JSON.stringify({
+                        type: "LOCK_SUCCESS"
+                    })
+                )
+            }
             console.log("WINDOWS LOCKED SUCCESS")
         }
 

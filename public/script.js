@@ -1,42 +1,88 @@
+const socket = new WebSocket(
+    "ws://192.168.100.6:8080");
+
 const status = document.getElementById("status");
 
 const lockBtn = document.getElementById("lockBtn");
 
-const socket = new WebSocket(
-    "ws://192.168.100.6:8080"
-);
+
+function updateStatus(text) {
+
+    status.innerText = text;
+
+}
 
 socket.onopen = () => {
     socket.send(
+        JSON.stringify({
 
-    JSON.stringify({
+            type: "REGISTER",
 
-        type: "REGISTER",
+            role: "PHONE"
 
-        role: "PHONE"
+        })
 
-    })
-
-);
-    status.innerText =
-      "🟢 Connected"; {
+    );
+    updateStatus("🟢 Connected"); {
         console.log("connected to relay")
-      }
+
+        lockBtn.disabled = false
+    }
 };
 socket.onclose = () => {
 
-    status.innerText =
-    "🔴 Disconnected"; {
+    lockBtn.disabled = true
+
+    updateStatus("🔴 Disconnected"); {
         console.log("disconnected from relay")
     }
 
 };
 
 socket.onerror = () => {
-
-    status.innerText =
-    "❌ Connection Error"; {
+    lockBtn.disabled = true
+    updateStatus("❌ Connection Error"); {
         console.log("error occured")
     }
 
 };
+
+lockBtn.addEventListener("click", () => {
+
+    updateStatus("📤 Sending LOCK...");
+
+    socket.send(
+
+        JSON.stringify({
+
+            type: "LOCK"
+
+        })
+
+    );
+
+});
+
+socket.onmessage = (event) => {
+
+    const data = JSON.parse(event.data); {
+
+        if (data.type === "LOCK_SUCCESS") {
+
+            updateStatus(
+                "✅ Laptop Locked"
+            );
+
+        } else {
+
+            lockBtn.disabled = false;
+
+            updateStatus(
+                "❌ Lock Failed"
+            );
+
+        }
+
+    }
+
+}
