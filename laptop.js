@@ -29,13 +29,23 @@ socket.on("message", (message) => {
         exec(
             "rundll32.exe user32.dll,LockWorkStation",
             (error) => {
-                if (!error) {
-                    socket.send(
-                        JSON.stringify({
-                            type: "LOCK_SUCCESS" 
-                        }) 
-                    )
-                }
+                socket.send(
+
+                    JSON.stringify({
+
+                        type: "RESULT",
+
+                        command: "LOCK",
+
+                        success: !error,
+
+                        reason: error
+                            ? "EXEC_FAILED"
+                            : null
+
+                    })
+
+                )
             }
         )
     }

@@ -28,6 +28,15 @@ server.on("connection", (socket) => {
             laptopSocket = socket;
             console.log("Laptop registered");
 
+            if (phoneSocket) {
+                phoneSocket.send(
+                    JSON.stringify({
+                        type: "STATUS",
+                        laptop: "ONLINE"
+                    })
+                );
+            }
+
         }
 
         else if (
@@ -37,6 +46,16 @@ server.on("connection", (socket) => {
 
             phoneSocket = socket;
             console.log("Phone registered");
+
+            phoneSocket.send(
+                JSON.stringify({
+                    type: "STATUS",
+
+                    laptop: laptopSocket
+                        ? "ONLINE"
+                        : "OFFLINE"
+                })
+            )
 
         }
 
@@ -54,18 +73,52 @@ server.on("connection", (socket) => {
             }
         }
         else if (
-            data.type === "LOCK_SUCCESS"
+            data.type === "RESULT"
         ) {
             if (phoneSocket) {
                 phoneSocket.send(
-                    JSON.stringify({
-                        type: "LOCK_SUCCESS"
-                    })
+                    (JSON.stringify(data)
+                    )
                 )
             }
-            console.log("WINDOWS LOCKED SUCCESS")
+            console.log(
+                data.success
+                    ? "WINDOWS LOCKED SUCCESS"
+                    : "WINDOWS LOCK FAILED"
+            )
         }
 
     });
 
+    socket.on("close", () => {
+        if (socket === laptopSocket) {
+
+            laptopSocket = undefined;
+
+            console.log("Laptop disconnected");
+
+            if (phoneSocket) {
+
+                phoneSocket.send(
+                    JSON.stringify({
+
+                        type: "STATUS",
+
+                        laptop: "OFFLINE"
+
+                    })
+
+                );
+
+            }
+
+            if (socket === phoneSocket) {
+                phoneSocket = undefined;
+                console.log("Phone disconnected");
+            }
+
+        }
+    })
+
 });
+

@@ -23,11 +23,11 @@ socket.onopen = () => {
         })
 
     );
-    updateStatus("🟢 Connected"); {
+    updateStatus("🟢 Connected"); 
         console.log("connected to relay")
 
         lockBtn.disabled = false
-    }
+    
 };
 socket.onclose = () => {
 
@@ -51,6 +51,8 @@ lockBtn.addEventListener("click", () => {
 
     updateStatus("📤 Sending LOCK...");
 
+    lockBtn.disabled = true
+
     socket.send(
 
         JSON.stringify({
@@ -65,24 +67,53 @@ lockBtn.addEventListener("click", () => {
 
 socket.onmessage = (event) => {
 
-    const data = JSON.parse(event.data); {
+    const data = JSON.parse(event.data);
 
-        if (data.type === "LOCK_SUCCESS") {
+    if (data.type === "STATUS") {
 
-            updateStatus(
-                "✅ Laptop Locked"
-            );
-
-        } else {
-
-            lockBtn.disabled = false;
+        if (data.laptop === "ONLINE") {
 
             updateStatus(
-                "❌ Lock Failed"
+                "🟢 Laptop Online"
             );
 
         }
 
+        else {
+
+            updateStatus(
+                "🔴 Laptop Offline"
+            );
+
+        }
+
+        return;
+
+    }
+
+
+    if (data.type === "RESULT") {
+        if (data.command === "LOCK") {
+            if (data.success) {
+                lockBtn.disabled = false;
+                updateStatus(
+                    "Laptop Locked"
+                )
+            }
+            else {
+                lockBtn.disabled = false;
+                updateStatus(
+                    "❌ Lock Failed"
+                );
+
+            }
+        }
+    }
+    if (data.reason === "LAPTOP_OFFLINE") {
+        updateStatus(
+            "LAPTOP IS OFFLINE"
+        )
     }
 
 }
+
