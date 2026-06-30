@@ -2,6 +2,7 @@ const WebSocket = require("ws");
 
 let laptopSocket;
 let phoneSocket;
+let locktimer;
 
 const server = new WebSocket.Server({
     port: 8080
@@ -62,19 +63,50 @@ server.on("connection", (socket) => {
         else if (
             data.type === "LOCK"
         ) {
-            if (laptopSocket) {
-                laptopSocket.send(
+            if (!laptopSocket) {
+                phoneSocket.send(
                     JSON.stringify({
-                        type: "LOCK"
+                        type: "RESULT",
+                        command: "LOCK",
+                        success: false,
+                        reason: "LAPTOP_OFFLINE"
                     })
                 );
 
-                console.log("LOCK forwarded");
+                return;
             }
+
+            laptopSocket.send(
+                JSON.stringify({
+                    type: "LOCK"
+                })
+            );
+
+            console.log("LOCK forwaded");
+
+            locktimer = setTimeout(() => {
+                console.log("laptop did not respond");
+
+                if (phoneSocket) {
+                    phoneSocket.send(
+                        JSON.stringify({
+                            type: "RESULT",
+
+                            command: "LOCK",
+
+                            success: false,
+
+                            reason: "TIMEOUT"
+                        })
+                    )
+                }
+            }, 5000);
+
         }
         else if (
             data.type === "RESULT"
         ) {
+            clearTimeout(locktimer);
             if (phoneSocket) {
                 phoneSocket.send(
                     (JSON.stringify(data)
@@ -112,11 +144,11 @@ server.on("connection", (socket) => {
 
             }
 
-            if (socket === phoneSocket) {
-                phoneSocket = undefined;
-                console.log("Phone disconnected");
-            }
+        }
 
+        if (socket === phoneSocket) {
+            phoneSocket = undefined;
+            console.log("Phone disconnected");
         }
     })
 
