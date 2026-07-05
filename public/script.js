@@ -7,6 +7,108 @@ function updateStatus(text) {
     status.innerText = text;
 }
 
+const STATES = {
+
+    CONNECTING: "CONNECTING",
+
+    CONNECTED: "CONNECTED",
+
+    WAITING: "WAITING",
+
+    DISCONNECTED: "DISCONNECTED",
+
+    SUCCESS: "SUCCESS",
+
+    FAILED: "FAILED"
+
+};
+
+let appState =
+    STATES.CONNECTING;
+
+function setState(newState) {
+
+    appState = newState;
+
+    renderUI();
+
+}
+
+function renderUI() {
+
+}
+
+
+function handleStatus(data) {
+    if (data.type === "STATUS") {
+
+        if (data.laptop === "ONLINE") {
+
+            updateStatus("🟢 Laptop Online");
+
+        }
+        else {
+
+            updateStatus("🔴 Laptop Offline");
+
+        }
+
+        return;
+    }
+}
+
+function handleResult(data) {
+    if (data.type === "RESULT") {
+
+        lockBtn.disabled = false;
+
+        if (data.success) {
+
+            updateStatus("✅ Laptop Locked");
+
+        }
+        else {
+
+            switch (data.reason) {
+
+                case "LAPTOP_OFFLINE":
+                    updateStatus("❌ Laptop Offline");
+                    break;
+
+                case "TIMEOUT":
+                    updateStatus("⌛ Laptop didn't respond");
+                    break;
+
+                case "EXEC_FAILED":
+                    updateStatus("❌ Windows lock failed");
+                    break;
+
+                default:
+                    updateStatus("❌ Unknown Error");
+
+            }
+
+        }
+
+    }
+}
+
+function dispatch(data) {
+    if (data.type === "STATUS") {
+        handleStatus(data);
+        return;
+    }
+
+    if (data.type === "RESULT") {
+        handleResult(data);
+        return;
+    }
+
+    console.log("unknown message type:",
+        data.type
+    );
+}
+
 function connect() {
 
     updateStatus("🔄 Connecting...");
@@ -55,55 +157,7 @@ function connect() {
 
         console.log(data);
 
-        if (data.type === "STATUS") {
-
-            if (data.laptop === "ONLINE") {
-
-                updateStatus("🟢 Laptop Online");
-
-            }
-            else {
-
-                updateStatus("🔴 Laptop Offline");
-
-            }
-
-            return;
-        }
-
-        if (data.type === "RESULT") {
-
-            lockBtn.disabled = false;
-
-            if (data.success) {
-
-                updateStatus("✅ Laptop Locked");
-
-            }
-            else {
-
-                switch (data.reason) {
-
-                    case "LAPTOP_OFFLINE":
-                        updateStatus("❌ Laptop Offline");
-                        break;
-
-                    case "TIMEOUT":
-                        updateStatus("⌛ Laptop didn't respond");
-                        break;
-
-                    case "EXEC_FAILED":
-                        updateStatus("❌ Windows lock failed");
-                        break;
-
-                    default:
-                        updateStatus("❌ Unknown Error");
-
-                }
-
-            }
-
-        }
+        dispatch(data);
 
     };
 

@@ -4,6 +4,24 @@ let laptopSocket = null;
 let phoneSocket = null;
 let lockTimer = null;
 
+const STATES = {
+
+    CONNECTING: "CONNECTING",
+
+    CONNECTED: "CONNECTED",
+
+    WAITING: "WAITING",
+
+    DISCONNECTED: "DISCONNECTED",
+
+    SUCCESS: "SUCCESS",
+
+    FAILED: "FAILED"
+
+};
+
+
+
 const server = new WebSocket.Server({
     port: 8080
 });
