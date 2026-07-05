@@ -1,25 +1,37 @@
 const WebSocket = require("ws");
 
-let laptopSocket;
-let phoneSocket;
-let locktimer;
+let laptopSocket = null;
+let phoneSocket = null;
+let lockTimer = null;
 
 const server = new WebSocket.Server({
     port: 8080
 });
 
-console.log("Relay started");
+console.log("Relay started on port 8080");
 
 server.on("connection", (socket) => {
 
-    console.log("Client connected");
+    console.log("New client connected");
 
     socket.on("message", (message) => {
 
-        message = message.toString();
-        const data = JSON.parse(message);
+        let data;
+
+        // Prevent server crash if invalid JSON is received
+        try {
+            data = JSON.parse(message.toString());
+        }
+        catch (err) {
+            console.log("Invalid JSON received");
+            return;
+        }
 
         console.log("Received:", data);
+
+        //---------------------------------------------------
+        // LAPTOP REGISTRATION
+        //---------------------------------------------------
 
         if (
             data.type === "REGISTER" &&
@@ -27,54 +39,97 @@ server.on("connection", (socket) => {
         ) {
 
             laptopSocket = socket;
+
             console.log("Laptop registered");
 
             if (phoneSocket) {
+
                 phoneSocket.send(
                     JSON.stringify({
                         type: "STATUS",
                         laptop: "ONLINE"
                     })
                 );
+
             }
 
+            return;
         }
 
-        else if (
+        //---------------------------------------------------
+        // PHONE REGISTRATION
+        //---------------------------------------------------
+
+        if (
             data.type === "REGISTER" &&
             data.role === "PHONE"
         ) {
 
             phoneSocket = socket;
+
             console.log("Phone registered");
 
             phoneSocket.send(
                 JSON.stringify({
                     type: "STATUS",
-
                     laptop: laptopSocket
                         ? "ONLINE"
                         : "OFFLINE"
                 })
-            )
+            );
 
+            return;
         }
 
-        else if (
-            data.type === "LOCK"
-        ) {
+        //---------------------------------------------------
+        // LOCK REQUEST FROM PHONE
+        //---------------------------------------------------
+
+        if (data.type === "LOCK") {
+
             if (!laptopSocket) {
-                phoneSocket.send(
-                    JSON.stringify({
-                        type: "RESULT",
-                        command: "LOCK",
-                        success: false,
-                        reason: "LAPTOP_OFFLINE"
-                    })
-                );
+
+                console.log("Laptop is offline");
+
+                if (phoneSocket) {
+
+                    phoneSocket.send(
+                        JSON.stringify({
+                            type: "RESULT",
+                            command: "LOCK",
+                            success: false,
+                            reason: "LAPTOP_OFFLINE"
+                        })
+                    );
+
+                }
 
                 return;
             }
+
+            // Remove any previous timeout
+            clearTimeout(lockTimer);
+
+            lockTimer = setTimeout(() => {
+
+                console.log("Laptop did not respond");
+
+                if (phoneSocket) {
+
+                    phoneSocket.send(
+                        JSON.stringify({
+                            type: "RESULT",
+                            command: "LOCK",
+                            success: false,
+                            reason: "TIMEOUT"
+                        })
+                    );
+
+                }
+
+                lockTimer = null;
+
+            }, 5000);
 
             laptopSocket.send(
                 JSON.stringify({
@@ -82,50 +137,50 @@ server.on("connection", (socket) => {
                 })
             );
 
-            console.log("LOCK forwaded");
+            console.log("LOCK forwarded");
 
-            locktimer = setTimeout(() => {
-                console.log("laptop did not respond");
-
-                if (phoneSocket) {
-                    phoneSocket.send(
-                        JSON.stringify({
-                            type: "RESULT",
-
-                            command: "LOCK",
-
-                            success: false,
-
-                            reason: "TIMEOUT"
-                        })
-                    )
-                }
-            }, 5000);
-
+            return;
         }
-        else if (
-            data.type === "RESULT"
-        ) {
-            clearTimeout(locktimer);
+
+        //---------------------------------------------------
+        // RESULT FROM LAPTOP
+        //---------------------------------------------------
+
+        if (data.type === "RESULT") {
+
+            clearTimeout(lockTimer);
+            lockTimer = null;
+
             if (phoneSocket) {
+
                 phoneSocket.send(
-                    (JSON.stringify(data)
-                    )
-                )
+                    JSON.stringify(data)
+                );
+
             }
+
             console.log(
                 data.success
-                    ? "WINDOWS LOCKED SUCCESS"
-                    : "WINDOWS LOCK FAILED"
-            )
+                    ? "Windows locked successfully"
+                    : "Windows lock failed"
+            );
+
+            return;
         }
 
     });
 
+    //-------------------------------------------------------
+    // CLIENT DISCONNECTED
+    //-------------------------------------------------------
+
     socket.on("close", () => {
+
+        console.log("Client disconnected");
+
         if (socket === laptopSocket) {
 
-            laptopSocket = undefined;
+            laptopSocket = null;
 
             console.log("Laptop disconnected");
 
@@ -133,13 +188,9 @@ server.on("connection", (socket) => {
 
                 phoneSocket.send(
                     JSON.stringify({
-
                         type: "STATUS",
-
                         laptop: "OFFLINE"
-
                     })
-
                 );
 
             }
@@ -147,10 +198,23 @@ server.on("connection", (socket) => {
         }
 
         if (socket === phoneSocket) {
-            phoneSocket = undefined;
+
+            phoneSocket = null;
+
             console.log("Phone disconnected");
+
         }
-    })
+
+    });
+
+    //-------------------------------------------------------
+    // SOCKET ERROR
+    //-------------------------------------------------------
+
+    socket.on("error", (err) => {
+
+        console.log("Socket Error:", err.message);
+
+    });
 
 });
-

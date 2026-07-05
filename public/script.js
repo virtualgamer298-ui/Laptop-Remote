@@ -1,57 +1,153 @@
-const socket = new WebSocket(
-    "ws://192.168.100.6:8080");
-
 const status = document.getElementById("status");
-
 const lockBtn = document.getElementById("lockBtn");
 
+let socket = null;
 
 function updateStatus(text) {
-
     status.innerText = text;
+}
+
+function connect() {
+
+    updateStatus("🔄 Connecting...");
+
+    socket = new WebSocket("ws://192.168.100.6:8080");
+
+    //--------------------------------------------------
+    // CONNECTED
+    //--------------------------------------------------
+
+    socket.onopen = () => {
+
+        console.log("Connected to relay");
+
+        socket.send(
+            JSON.stringify({
+                type: "REGISTER",
+                role: "PHONE"
+            })
+        );
+
+        lockBtn.disabled = false;
+
+    };
+
+    //--------------------------------------------------
+    // MESSAGE
+    //--------------------------------------------------
+
+    socket.onmessage = (event) => {
+
+        let data;
+
+        try {
+
+            data = JSON.parse(event.data);
+
+        }
+        catch {
+
+            console.log("Invalid JSON");
+
+            return;
+
+        }
+
+        console.log(data);
+
+        if (data.type === "STATUS") {
+
+            if (data.laptop === "ONLINE") {
+
+                updateStatus("🟢 Laptop Online");
+
+            }
+            else {
+
+                updateStatus("🔴 Laptop Offline");
+
+            }
+
+            return;
+        }
+
+        if (data.type === "RESULT") {
+
+            lockBtn.disabled = false;
+
+            if (data.success) {
+
+                updateStatus("✅ Laptop Locked");
+
+            }
+            else {
+
+                switch (data.reason) {
+
+                    case "LAPTOP_OFFLINE":
+                        updateStatus("❌ Laptop Offline");
+                        break;
+
+                    case "TIMEOUT":
+                        updateStatus("⌛ Laptop didn't respond");
+                        break;
+
+                    case "EXEC_FAILED":
+                        updateStatus("❌ Windows lock failed");
+                        break;
+
+                    default:
+                        updateStatus("❌ Unknown Error");
+
+                }
+
+            }
+
+        }
+
+    };
+
+    //--------------------------------------------------
+    // CLOSED
+    //--------------------------------------------------
+
+    socket.onclose = () => {
+
+        console.log("Disconnected");
+
+        lockBtn.disabled = true;
+
+        updateStatus("🔴 Disconnected");
+
+        setTimeout(connect, 5000);
+
+    };
+
+    //--------------------------------------------------
+    // ERROR
+    //--------------------------------------------------
+
+    socket.onerror = (err) => {
+
+        console.log(err);
+
+    };
 
 }
 
-socket.onopen = () => {
-    socket.send(
-        JSON.stringify({
-
-            type: "REGISTER",
-
-            role: "PHONE"
-
-        })
-
-    );
-    updateStatus("🟢 Connected"); 
-        console.log("connected to relay")
-
-        lockBtn.disabled = false
-    
-};
-socket.onclose = () => {
-
-    lockBtn.disabled = true
-
-    updateStatus("🔴 Disconnected"); {
-        console.log("disconnected from relay")
-    }
-
-};
-
-socket.onerror = () => {
-    lockBtn.disabled = true
-    updateStatus("❌ Connection Error"); {
-        console.log("error occured")
-    }
-
-};
-
 lockBtn.addEventListener("click", () => {
 
-    updateStatus("📤 Sending LOCK...");
+    if (socket.readyState !== WebSocket.OPEN) {
 
-    lockBtn.disabled = true
+        updateStatus("❌ Not Connected");
+
+        return;
+
+    }
+
+    lockBtn.disabled = true;
+
+    updateStatus("📤 Sending Lock...");
 
     socket.send(
 
@@ -65,55 +161,4 @@ lockBtn.addEventListener("click", () => {
 
 });
 
-socket.onmessage = (event) => {
-
-    const data = JSON.parse(event.data);
-
-    if (data.type === "STATUS") {
-
-        if (data.laptop === "ONLINE") {
-
-            updateStatus(
-                "🟢 Laptop Online"
-            );
-
-        }
-
-        else {
-
-            updateStatus(
-                "🔴 Laptop Offline"
-            );
-
-        }
-
-        return;
-
-    }
-
-
-    if (data.type === "RESULT") {
-        if (data.command === "LOCK") {
-            if (data.success) {
-                lockBtn.disabled = false;
-                updateStatus(
-                    "Laptop Locked"
-                )
-            }
-            else {
-                lockBtn.disabled = false;
-                updateStatus(
-                    "❌ Lock Failed"
-                );
-
-            }
-        }
-    }
-    if (data.reason === "LAPTOP_OFFLINE") {
-        updateStatus(
-            "LAPTOP IS OFFLINE"
-        )
-    }
-
-}
-
+connect();

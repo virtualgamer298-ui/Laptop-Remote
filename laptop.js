@@ -1,36 +1,74 @@
 const WebSocket = require("ws");
 const { exec } = require("child_process");
-const socket = new WebSocket("ws://localhost:8080");
 
-socket.on("open", () => {
+let socket = null;
 
-    console.log("Connected");
+function connect() {
 
-    socket.send(
-        JSON.stringify({
-            type: "REGISTER",
-            role: "LAPTOP"
-        })
-    );
-});
+    console.log("Connecting to relay...");
 
-socket.on("message", (message) => {
+    socket = new WebSocket("ws://localhost:8080");
 
-    console.log("Received:", message.toString());
+    //--------------------------------------------------
+    // CONNECTED
+    //--------------------------------------------------
 
-    const data = JSON.parse(
-        message.toString()
-    );
+    socket.on("open", () => {
 
-    if (data.type === "LOCK") {
+        console.log("Connected to relay");
 
-        console.log("lock request received");
+        socket.send(
+            JSON.stringify({
+                type: "REGISTER",
+                role: "LAPTOP"
+            })
+        );
+
+    });
+
+    //--------------------------------------------------
+    // MESSAGE RECEIVED
+    //--------------------------------------------------
+
+    socket.on("message", (message) => {
+
+        let data;
+
+        try {
+
+            data = JSON.parse(message.toString());
+
+        }
+        catch (err) {
+
+            console.log("Invalid JSON received");
+
+            return;
+
+        }
+
+        console.log("Received:", data);
+
+        if (data.type !== "LOCK") {
+
+            return;
+
+        }
+
+        console.log("Lock request received");
 
         exec(
             "rundll32.exe user32.dll,LockWorkStation",
             (error) => {
-                socket.send(
 
+                if (
+                    socket.readyState !== WebSocket.OPEN
+                ) {
+                    console.log("Relay disconnected before sending result");
+                    return;
+                }
+
+                socket.send(
                     JSON.stringify({
 
                         type: "RESULT",
@@ -44,10 +82,41 @@ socket.on("message", (message) => {
                             : null
 
                     })
+                );
 
-                )
             }
-        )
-    }
+        );
+
+    });
+
+    //--------------------------------------------------
+    // CONNECTION CLOSED
+    //--------------------------------------------------
+
+    socket.on("close", () => {
+
+        console.log("Disconnected from relay");
+
+        setTimeout(() => {
+
+            console.log("Retrying connection...");
+
+            connect();
+
+        }, 3000);
+
+    });
+
+    //--------------------------------------------------
+    // ERROR
+    //--------------------------------------------------
+
+    socket.on("error", (err) => {
+
+        console.log("Socket Error:", err.message);
+
+    });
+
 }
-);
+
+connect();
