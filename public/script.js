@@ -1,11 +1,36 @@
-const status = document.getElementById("status");
-const lockBtn = document.getElementById("lockBtn");
+// --------------------------------------------------
+// UI Elements
+// --------------------------------------------------
 
-let socket = null;
+const relayStatus = document.getElementById("relayStatus");
+const laptopStatus = document.getElementById("laptopStatus");
+const actionStatus = document.getElementById("actionStatus");
+const lastAction = document.getElementById("lastAction");
+const lockButton = document.getElementById("lockButton");
 
-function updateStatus(text) {
-    status.innerText = text;
+// --------------------------------------------------
+// UI Helpers
+// --------------------------------------------------
+
+function updateRelayStatus(text) {
+    relayStatus.innerText = text;
 }
+
+function updateLaptopStatus(text) {
+    laptopStatus.innerText = text;
+}
+
+function updateActionStatus(text) {
+    actionStatus.innerText = text;
+}
+
+function updateLastAction(text) {
+    lastAction.innerText = text;
+}
+
+// --------------------------------------------------
+// Application States
+// --------------------------------------------------
 
 const STATES = {
 
@@ -15,16 +40,27 @@ const STATES = {
 
     WAITING: "WAITING",
 
-    DISCONNECTED: "DISCONNECTED",
+    LOCK_SUCCESS: "LOCK_SUCCESS",
 
-    SUCCESS: "SUCCESS",
+    LAPTOP_OFFLINE: "LAPTOP_OFFLINE",
 
-    FAILED: "FAILED"
+    TIMEOUT: "TIMEOUT",
+
+    EXEC_FAILED: "EXEC_FAILED",
+
+    DISCONNECTED: "DISCONNECTED"
 
 };
 
-let appState =
-    STATES.CONNECTING;
+// --------------------------------------------------
+// App State
+// --------------------------------------------------
+
+let appState = STATES.CONNECTING;
+
+// --------------------------------------------------
+// Change State
+// --------------------------------------------------
 
 function setState(newState) {
 
@@ -34,152 +70,233 @@ function setState(newState) {
 
 }
 
+// --------------------------------------------------
+// Draw Screen
+// --------------------------------------------------
+
 function renderUI() {
 
-}
+    switch (appState) {
 
+        case STATES.CONNECTING:
 
-function handleStatus(data) {
-    if (data.type === "STATUS") {
+            updateRelayStatus("🔄 Connecting...");
+            updateLaptopStatus("⚪ Unknown");
+            updateActionStatus("");
+            lockButton.disabled = true;
 
-        if (data.laptop === "ONLINE") {
+            break;
 
-            updateStatus("🟢 Laptop Online");
+        case STATES.CONNECTED:
 
-        }
-        else {
+            updateRelayStatus("🟢 Relay Connected");
+            updateLaptopStatus("🟢 Laptop Online");
+            updateActionStatus("");
+            lockButton.disabled = false;
 
-            updateStatus("🔴 Laptop Offline");
+            break;
 
-        }
+        case STATES.WAITING:
 
-        return;
+            updateRelayStatus("🟢 Relay Connected");
+            updateLaptopStatus("🟢 Laptop Online");
+            updateActionStatus("📤 Sending Lock...");
+            lockButton.disabled = true;
+
+            break;
+
+        case STATES.LOCK_SUCCESS:
+
+            updateRelayStatus("🟢 Relay Connected");
+            updateLaptopStatus("🟢 Laptop Online");
+            updateActionStatus("✅ Laptop Locked");
+            updateLastAction("Laptop Locked");
+            lockButton.disabled = false;
+
+            break;
+
+        case STATES.LAPTOP_OFFLINE:
+
+            updateRelayStatus("🟢 Relay Connected");
+            updateLaptopStatus("🔴 Laptop Offline");
+            updateActionStatus("❌ Laptop Offline");
+            lockButton.disabled = true;
+
+            break;
+
+        case STATES.TIMEOUT:
+
+            updateRelayStatus("🟢 Relay Connected");
+            updateLaptopStatus("🟢 Laptop Online");
+            updateActionStatus("⏰ Laptop did not respond");
+            lockButton.disabled = false;
+
+            break;
+
+        case STATES.EXEC_FAILED:
+
+            updateRelayStatus("🟢 Relay Connected");
+            updateLaptopStatus("🟢 Laptop Online");
+            updateActionStatus("❌ Lock Failed");
+            lockButton.disabled = false;
+
+            break;
+
+        case STATES.DISCONNECTED:
+
+            updateRelayStatus("🔴 Relay Disconnected");
+            updateLaptopStatus("⚪ Unknown");
+            updateActionStatus("");
+            lockButton.disabled = true;
+
+            break;
+
     }
+
 }
 
-function handleResult(data) {
-    if (data.type === "RESULT") {
-
-        lockBtn.disabled = false;
-
-        if (data.success) {
-
-            updateStatus("✅ Laptop Locked");
-
-        }
-        else {
-
-            switch (data.reason) {
-
-                case "LAPTOP_OFFLINE":
-                    updateStatus("❌ Laptop Offline");
-                    break;
-
-                case "TIMEOUT":
-                    updateStatus("⌛ Laptop didn't respond");
-                    break;
-
-                case "EXEC_FAILED":
-                    updateStatus("❌ Windows lock failed");
-                    break;
-
-                default:
-                    updateStatus("❌ Unknown Error");
-
-            }
-
-        }
-
-    }
-}
+// --------------------------------------------------
+// Dispatch Messages
+// --------------------------------------------------
 
 function dispatch(data) {
-    if (data.type === "STATUS") {
-        handleStatus(data);
-        return;
+
+    switch (data.type) {
+
+        case "STATUS":
+
+            handleStatus(data);
+            break;
+
+        case "RESULT":
+
+            handleResult(data);
+            break;
+
+        default:
+
+            console.log("Unknown message:", data);
+
     }
 
-    if (data.type === "RESULT") {
-        handleResult(data);
-        return;
-    }
-
-    console.log("unknown message type:",
-        data.type
-    );
 }
+
+// --------------------------------------------------
+// STATUS Messages
+// --------------------------------------------------
+
+function handleStatus(data) {
+
+    if (data.laptop === "ONLINE") {
+
+        setState(STATES.CONNECTED);
+
+    }
+    else {
+
+        setState(STATES.LAPTOP_OFFLINE);
+
+    }
+
+}
+
+// --------------------------------------------------
+// RESULT Messages
+// --------------------------------------------------
+
+function handleResult(data) {
+
+    if (data.success) {
+
+        setState(STATES.LOCK_SUCCESS);
+
+        return;
+
+    }
+
+    switch (data.reason) {
+
+        case "LAPTOP_OFFLINE":
+
+            setState(STATES.LAPTOP_OFFLINE);
+            break;
+
+        case "TIMEOUT":
+
+            setState(STATES.TIMEOUT);
+            break;
+
+        case "EXEC_FAILED":
+
+            setState(STATES.EXEC_FAILED);
+            break;
+
+        default:
+
+            console.log("Unknown failure reason:", data.reason);
+
+    }
+
+}
+
+// --------------------------------------------------
+// WebSocket
+// --------------------------------------------------
+
+let socket = null;
+
+// --------------------------------------------------
+// Connect
+// --------------------------------------------------
 
 function connect() {
 
-    updateStatus("🔄 Connecting...");
+    setState(STATES.CONNECTING);
 
     socket = new WebSocket("ws://192.168.100.6:8080");
-
-    //--------------------------------------------------
-    // CONNECTED
-    //--------------------------------------------------
 
     socket.onopen = () => {
 
         console.log("Connected to relay");
 
-        socket.send(
-            JSON.stringify({
-                type: "REGISTER",
-                role: "PHONE"
-            })
-        );
+        socket.send(JSON.stringify({
 
-        lockBtn.disabled = false;
+            type: "REGISTER",
+            role: "PHONE"
+
+        }));
 
     };
 
-    //--------------------------------------------------
-    // MESSAGE
-    //--------------------------------------------------
-
     socket.onmessage = (event) => {
-
-        let data;
 
         try {
 
-            data = JSON.parse(event.data);
+            const data = JSON.parse(event.data);
+
+            console.log(data);
+
+            dispatch(data);
 
         }
+
         catch {
 
             console.log("Invalid JSON");
 
-            return;
-
         }
 
-        console.log(data);
-
-        dispatch(data);
-
     };
-
-    //--------------------------------------------------
-    // CLOSED
-    //--------------------------------------------------
 
     socket.onclose = () => {
 
         console.log("Disconnected");
 
-        lockBtn.disabled = true;
-
-        updateStatus("🔴 Disconnected");
+        setState(STATES.DISCONNECTED);
 
         setTimeout(connect, 5000);
 
     };
-
-    //--------------------------------------------------
-    // ERROR
-    //--------------------------------------------------
 
     socket.onerror = (err) => {
 
@@ -189,30 +306,30 @@ function connect() {
 
 }
 
-lockBtn.addEventListener("click", () => {
+// --------------------------------------------------
+// Lock Button
+// --------------------------------------------------
+
+lockButton.addEventListener("click", () => {
 
     if (socket.readyState !== WebSocket.OPEN) {
-
-        updateStatus("❌ Not Connected");
 
         return;
 
     }
 
-    lockBtn.disabled = true;
+    setState(STATES.WAITING);
 
-    updateStatus("📤 Sending Lock...");
+    socket.send(JSON.stringify({
 
-    socket.send(
+        type: "LOCK"
 
-        JSON.stringify({
-
-            type: "LOCK"
-
-        })
-
-    );
+    }));
 
 });
+
+// --------------------------------------------------
+// Start App
+// --------------------------------------------------
 
 connect();

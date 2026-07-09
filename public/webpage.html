@@ -1,41 +1,68 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
-    <title>laptop remote</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laptop Remote</title>
     <link rel="stylesheet" href="style.css">
-
 </head>
 
 <body>
 
+    <div id="app">
 
-    <p class="bos">Laptop Remote </p>
+        <h1 id="title">💻 Laptop Remote</h1>
 
-    <p id="status">
+        <!-- Connection -->
+        <section class="card">
 
-        🔴 Disconnected
+            <h2>Connection</h2>
 
-    </p>
-        
-    <p id="status1">
+            <div class="status-row">
+                <span>Relay</span>
+                <span id="relayStatus" class="status connected">
+                    🟢 Connected
+                </span>
+            </div>
 
-        Disconnected from relay server
+            <div class="status-row">
+                <span>Laptop</span>
+                <span id="laptopStatus" class="status connected">
+                    💻 Online
+                </span>
+            </div>
 
-    </p>
+        </section>
 
-    <button id="lockBtn">
+        <!-- Action Status -->
+        <section class="card">
 
-        Lock Laptop
+            <h2>Action</h2>
 
-    </button>
+            <p id="actionStatus">
+                Ready
+            </p>
 
-    <div id="status2">
+        </section>
 
-        Disconnected from relay
+        <!-- Button -->
+        <button id="lockButton">
+            🔒 LOCK LAPTOP
+        </button>
+
+        <!-- Last Action -->
+        <section class="card">
+
+            <h2>Last Action</h2>
+
+            <p id="lastAction">
+                Never
+            </p>
+
+        </section>
 
     </div>
-
     <script src="script.js"></script>
 
 </body>

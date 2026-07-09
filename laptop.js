@@ -1,5 +1,7 @@
 const WebSocket = require("ws");
 const { exec } = require("child_process");
+const logger = require("./logger")
+const config = require("./config")
 
 let socket = null;
 
@@ -7,7 +9,7 @@ function connect() {
 
     console.log("Connecting to relay...");
 
-    socket = new WebSocket("ws://localhost:8080");
+    socket = new WebSocket(config.RELAY_URL);
 
     //--------------------------------------------------
     // CONNECTED
@@ -103,7 +105,7 @@ function connect() {
 
             connect();
 
-        }, 3000);
+        }, config.RECONNECT_DELAY);
 
     });
 

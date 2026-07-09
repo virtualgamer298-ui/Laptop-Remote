@@ -3,6 +3,8 @@ const WebSocket = require("ws");
 let laptopSocket = null;
 let phoneSocket = null;
 let lockTimer = null;
+const config = require("./config")
+const logger = require("./logger")
 
 const STATES = {
 
@@ -14,12 +16,15 @@ const STATES = {
 
     DISCONNECTED: "DISCONNECTED",
 
-    SUCCESS: "SUCCESS",
+    LOCK_SUCCESS: "LOCK_SUCCESS",
 
-    FAILED: "FAILED"
+    LAPTOP_OFFLINE: "LAPTOP_OFFLINE",
+
+    TIMEOUT: "TIMEOUT",
+
+    EXEC_FAILED: "EXEC_FAILED"
 
 };
-
 
 
 const server = new WebSocket.Server({
