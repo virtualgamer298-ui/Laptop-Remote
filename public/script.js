@@ -146,7 +146,7 @@ function renderUI() {
 
             updateRelayStatus("🔴 Relay Disconnected");
             updateLaptopStatus("⚪ Unknown");
-            updateActionStatus("");
+            updateActionStatus("Ready");
             lockButton.disabled = true;
 
             break;
