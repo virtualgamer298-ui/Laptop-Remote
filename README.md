@@ -93,6 +93,10 @@ Start the web server
 node server.js
 ```
 
+```bash
+change the ip address according to your device
+```
+
 Open the browser
 
 ```

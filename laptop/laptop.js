@@ -1,7 +1,7 @@
 const WebSocket = require("ws");
 const { exec } = require("child_process");
-const logger = require("./logger")
-const config = require("./config")
+const config = require("../utils/config");
+const logger = require("../utils/logger");
 
 let socket = null;
 

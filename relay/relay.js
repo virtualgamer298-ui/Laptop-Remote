@@ -3,8 +3,8 @@ const WebSocket = require("ws");
 let laptopSocket = null;
 let phoneSocket = null;
 let lockTimer = null;
-const config = require("./config")
-const logger = require("./logger")
+const config = require("../utils/config");
+const logger = require("../utils/logger");
 
 const STATES = {
 
