@@ -1,5 +1,5 @@
 const WebSocket = require("ws");
-
+const PORT = process.env.PORT || 8080;
 let laptopSocket = null;
 let phoneSocket = null;
 let lockTimer = null;
@@ -28,10 +28,10 @@ const STATES = {
 
 
 const server = new WebSocket.Server({
-    port: 8080
+    port: PORT
 });
 
-console.log("Relay started on port 8080");
+console.log("Relay started on port:", PORT);
 
 server.on("connection", (socket) => {
 
