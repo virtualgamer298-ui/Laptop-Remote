@@ -3,7 +3,7 @@ const PORT =
 const config = {
 
     RELAY_URL:
-        "wss://laptop-remote-relay-1.onrender.com"
+        "wss://laptop-remote-relay-2.onrender.com"
 
 };
 

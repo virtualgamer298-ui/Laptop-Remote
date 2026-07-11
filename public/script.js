@@ -7,7 +7,7 @@ const laptopStatus = document.getElementById("laptopStatus");
 const actionStatus = document.getElementById("actionStatus");
 const lastAction = document.getElementById("lastAction");
 const lockButton = document.getElementById("lockButton");
-const config = require("../utils/config");
+
 
 // --------------------------------------------------
 // UI Helpers
